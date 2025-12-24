@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title></title>
+    <script type="text/javascript">
+    	
+   		document.addEventListener('plusready', function(){
+   			//console.log("所有plus api都应该在此事件发生后调用，否则会出现plus is undefined。")
+   			
+   		});
+   		
+    </script>
+</head>
+<body>
+	
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中医方剂查询小程序</title>
+    <!-- 引入Tailwind CSS实现样式 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入图标库 -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <style>
+        /* 自定义动画效果 */
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* 输入框聚焦效果 */
+        .input-focus:focus {
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+            border-color: #3b82f6;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen p-4 md:p-8">
+    <div class="max-w-3xl mx-auto bg-white rounded-xl shadow-md p-6 md:p-8">
+        <!-- 标题区域 -->
+        <h1 class="text-2xl md:text-3xl font-bold text-center text-gray-800 mb-8 flex items-center justify-center">
+            <<i class="fa fa-book text-amber-600 mr-3"></</i>中医方剂查询系统
+        </h1>
+
+        <!-- 输入区域 -->
+        <div class="relative mb-8">
+            <input 
+                type="text" 
+                id="formulaInput" 
+                placeholder="请输入方剂名称（如：麻黄汤、银翘散）"
+                class="w-full px-4 py-3 rounded-lg border border-gray-300 input-focus transition-all duration-200 outline-none text-gray-700"
+            >
+            <button 
+                id="searchBtn" 
+                class="absolute right-2 top-1/2 -translate-y-1/2 bg-amber-600 text-white px-4 py-1.5 rounded-lg hover:bg-amber-700 transition-all duration-200 flex items-center"
+            >
+                <<i class="fa fa-search mr-1"></</i> 确认
+            </button>
+        </div>
+
+        <!-- 输出区域 -->
+        <div id="resultContainer" class="min-h-[300px] bg-gray-50 rounded-lg p-6 border border-gray-200 fade-in">
+            <div class="text-center text-gray-500 py-12">
+                <<i class="fa fa-search-plus text-4xl mb-3 opacity-50"></</i>
+                <p>输入方剂名称并点击确认，即可查看详细信息</p>
+                <p class="text-sm mt-2">支持模糊查询，例如输入"麻黄"可匹配"麻黄汤"</p>
+            </div>
+        </div>
+
+        <!-- 底部说明 -->
+        <div class="mt-6 text-center text-sm text-gray-500">
+            <p>基于十四五《方剂学》第十一版 | 共收录44首核心方剂</p>
+        </div>
+    </div>
+
+    <script>
+        // 44个方剂数据（整理自文档）
+        const formulaData = [
+            {
+                name: "麻黄汤",
+                composition: "甘草、麻黄、桂枝、杏仁",
+                function: "发汗解表，宣肺平喘",
+                indication: "外感风寒表实证。恶寒发热，头身疼痛，无汗而喘，舌苔薄白，脉浮紧。",
+                application: "本方既为治疗风寒表实证之代表方，又为辛温发汗法之基础方。以恶寒发热，无汗而喘，脉浮紧为辨证要点。"
+            },
+            {
+                name: "桂枝汤",
+                composition: "桂枝、芍药、生姜、大枣、炙甘草",
+                function: "解肌发表，调和营卫",
+                indication: "外感风寒表虚证。恶风发热，汗出头痛，鼻鸣干呕，苔白不渴，脉浮缓或浮弱。",
+                application: "本方为治疗外感风寒表虚证之基础方，以恶风，发热，汗出，脉浮缓为辨证要点。"
+            },
+            {
+                name: "小青龙汤",
+                composition: "麻黄、芍药、细辛、干姜、炙甘草、桂枝、半夏、五味子",
+                function: "解表散寒，温肺化饮",
+                indication: "外寒里饮证。恶寒发热，无汗，喘咳，痰多而稀，胸痞，或干呕，或痰饮喘咳不得平卧，或身体疼重、头面四肢浮肿，舌苔白滑，脉浮。",
+                application: "本方为治疗外感风寒、寒饮内停之喘咳的常用方，以恶寒发热，无汗，喘咳，痰多而稀，舌苔白滑，脉浮为辨证要点。"
+            },
+            {
+                name: "银翘散",
+                composition: "连翘、银花、苦桔梗、薄荷、竹叶、生甘草、芥穗、淡豆豉、牛蒡子",
+                function: "辛凉透表，清热解毒",
+                indication: "温病初起。发热，微恶风寒，无汗或有汗不畅，头痛口渴，咳嗽咽痛，舌尖红，苔薄白或薄黄，脉浮数。",
+                application: "本方为治疗温病初起之辛凉解表代表方，以发热，微恶风寒，咽痛，口渴，脉浮数为辨证要点。"
+            },
+            {
+                name: "大承气汤",
+                composition: "大黄、厚朴、枳实、芒硝",
+                function: "峻下热结",
+                indication: "1. 阳明腑实证。大便不通，频转矢气，脘腹痞满，腹痛拒按，潮热谵语，手足濈然汗出，舌苔黄燥起刺，脉沉实；2. 热结旁流证。下利清水、色纯青，脐腹疼痛，口舌干燥，脉滑实；3. 里热实证之热厥、痉病或发狂。",
+                application: "本方为治疗阳明腑实证之基础方，以痞、满、燥、实四症，及舌红苔黄燥，脉沉实为辨证要点。"
+            },
+            {
+                name: "小柴胡汤",
+                composition: "柴胡、黄芩、人参、炙甘草、半夏、生姜、大枣",
+                function: "和解少阳",
+                indication: "1. 伤寒少阳证。往来寒热，胸胁苦满，默默不欲饮食，心烦喜呕，口苦咽干，目眩，舌苔薄白，脉弦；2. 妇人中风，热入血室；3. 疟疾、黄疸见少阳证者。",
+                application: "本方为治疗伤寒少阳证之代表方，以往来寒热，胸胁苦满，心烦喜呕，口苦咽干，脉弦为辨证要点。"
+            },
+            {
+                name: "逍遥散",
+                composition: "柴胡、当归、白芍、白术、茯苓、炙甘草、薄荷、生姜",
+                function: "疏肝解郁，养血健脾",
+                indication: "肝郁血虚脾弱证。两胁作痛，头痛目眩，口燥咽干，神疲食少，月经不调，乳房胀痛，脉弦而虚。",
+                application: "本方为治疗肝郁血虚脾弱证之常用方，以两胁作痛，神疲食少，月经不调，脉弦而虚为辨证要点。"
+            },
+            {
+                name: "半夏泻心汤",
+                composition: "半夏、黄芩、干姜、人参、黄连、大枣、炙甘草",
+                function: "寒热平调，消痞散结",
+                indication: "寒热错杂之痞证。心下痞，但满而不痛，或呕吐，肠鸣下利，舌苔腻而微黄。",
+                application: "本方为治疗寒热错杂痞证之代表方，以心下痞满，呕吐泻利，苔腻微黄为辨证要点。"
+            },
+            {
+                name: "清营汤",
+                composition: "水牛角、生地黄、元参、竹叶心、麦冬、丹参、黄连、银花、连翘",
+                function: "清营解毒，透热养阴",
+                indication: "热入营分证。身热夜甚，神烦少寐，时有谵语，目常喜开/闭，口渴或不渴，斑疹隐隐，舌绛而干，脉细数。",
+                application: "本方为治疗热入营分证之常用方，以身热夜甚，神烦少寐，斑疹隐隐，舌绛而干，脉细数为辨证要点。"
+            },
+            {
+                name: "黄连解毒汤",
+                composition: "黄连、黄芩、黄柏、栀子",
+                function: "泻火解毒",
+                indication: "三焦火毒热盛证。大热烦躁，口燥咽干，错语不眠；或吐血衄血、热甚发斑、身热下利、湿热黄疸；或外科痈疡疔毒，小便黄赤，舌红苔黄，脉数有力。",
+                application: "本方为治疗三焦火毒热盛证之基础方，以大热烦躁，口燥咽干，舌红苔黄，脉数有力为辨证要点。"
+            },
+            {
+                name: "龙胆泻肝汤",
+                composition: "龙胆草、黄芩、栀子、泽泻、木通、车前子、当归、生地黄、柴胡、炙甘草",
+                function: "清泻肝胆实火，清利肝经湿热",
+                indication: "1. 肝胆实火上炎证。头痛目赤，胁痛口苦，耳聋耳肿，舌红苔黄，脉弦数有力；2. 肝经湿热下注证。阴肿阴痒，筋痿阴汗，小便淋浊，带下黄臭，舌红苔黄腻，脉弦数有力。",
+                application: "本方为治疗肝胆实火、肝经湿热证之常用方，以头痛目赤，胁痛口苦，或阴肿带下黄臭，舌红苔黄/黄腻，脉弦数为辨证要点。"
+            },
+            {
+                name: "芍药汤",
+                composition: "芍药、当归、黄连、槟榔、木香、甘草、大黄、黄芩、官桂",
+                function: "清热燥湿，调气和血",
+                indication: "湿热痢疾。腹痛，便脓血（赤白相兼），里急后重，肛门灼热，小便短赤，舌苔黄腻，脉弦数。",
+                application: "本方为治疗湿热痢疾之常用方，以腹痛便脓血，赤白相兼，里急后重，舌苔黄腻为辨证要点。"
+            },
+            {
+                name: "左金丸",
+                composition: "黄连、吴茱萸",
+                function: "清肝泻火，降逆止呕",
+                indication: "肝火犯胃证。胁肋疼痛，嘈杂吞酸，呕吐口苦，舌红苔黄，脉弦数。",
+                application: "本方为治疗肝火犯胃证之常用方，以胁痛，吞酸，口苦，舌红苔黄，脉弦数为辨证要点。"
+            },
+            {
+                name: "理中丸",
+                composition: "人参、干姜、白术、炙甘草",
+                function: "温中祛寒，补气健脾",
+                indication: "1. 脾胃虚寒证。脘腹绵绵作痛，喜温喜按，呕吐便溏，脘痞食少，畏寒肢冷，舌淡苔白润，脉沉细；2. 阳虚失血证；3. 脾胃虚寒之胸痹、多涎唾、小儿慢惊。",
+                application: "本方为治疗脾胃虚寒证之基础方，以脘腹绵绵作痛，喜温喜按，呕吐便溏，舌淡苔白，脉沉细为辨证要点。"
+            },
+            {
+                name: "四逆汤",
+                composition: "生附子、干姜、炙甘草",
+                function: "回阳救逆",
+                indication: "心肾阳衰寒厥证。四肢厥逆，恶寒蜷卧，神衰欲寐，面色苍白，腹痛下利，呕吐不渴，舌苔白滑，脉微细。",
+                application: "本方为治疗心肾阳衰寒厥证之代表方，以四肢厥逆，神衰欲寐，面色苍白，脉微细为辨证要点。"
+            },
+            {
+                name: "大柴胡汤",
+                composition: "柴胡、黄芩、芍药、半夏、生姜、枳实、大枣、大黄",
+                function: "和解少阳，内泻热结",
+                indication: "少阳阳明合病。往来寒热，胸胁苦满，呕不止，郁郁微烦，心下痞硬/满痛，大便不解或协热下利，舌苔黄，脉弦数有力。",
+                application: "本方为治疗少阳阳明合病之常用方，以往来寒热，胸胁苦满，心下痞硬，大便不解，苔黄，脉弦数有力为辨证要点。"
+            },
+            {
+                name: "补中益气汤",
+                composition: "黄芪、人参、白术、炙甘草、当归、陈皮、升麻、柴胡",
+                function: "补中益气，升阳举陷",
+                indication: "1. 脾胃气虚证。饮食减少，体倦肢软，少气懒言，面色萎黄，大便稀溏，舌淡脉虚；2. 气虚下陷证（脱肛、子宫脱垂等）；3. 气虚发热证。",
+                application: "本方为治疗脾胃气虚、下陷及发热证之代表方，以体倦乏力，少气懒言，面色萎黄，舌淡脉虚为辨证要点。"
+            },
+            {
+                name: "四物汤",
+                composition: "熟地黄、当归、白芍、川芎",
+                function: "补血调血",
+                indication: "营血虚滞证。头晕目眩，心悸失眠，面色无华，妇人月经不调、量少经闭，脐腹作痛，舌淡，脉细弦/细涩。",
+                application: "本方为补血调血之基础方，以头晕目眩，心悸失眠，面色无华，舌淡，脉细为辨证要点。"
+            },
+            {
+                name: "归脾汤",
+                composition: "白术、当归、白茯苓、黄芪、远志、龙眼肉、酸枣仁、人参、木香、炙甘草",
+                function: "益气补血，健脾养心",
+                indication: "1. 心脾气血两虚证。心悸怔忡，健忘失眠，盗汗体倦，面色萎黄，舌淡脉细弱；2. 脾不统血证（便血、紫癜、崩漏等）。",
+                application: "本方为治疗心脾气血两虚、脾不统血证之常用方，以心悸失眠，体倦食少，便血/崩漏，舌淡脉细弱为辨证要点。"
+            },
+            {
+                name: "六味地黄丸",
+                composition: "熟地黄、山萸肉、干山药、泽泻、牡丹皮、茯苓",
+                function: "滋补肝肾",
+                indication: "肝肾阴虚证。腰膝酸软，头晕目眩，耳鸣耳聋，盗汗遗精，消渴骨蒸，手足心热，口燥咽干，舌红少苔，脉沉细数。",
+                application: "本方为治疗肝肾阴虚证之基础方，以腰膝酸软，头晕目眩，口燥咽干，舌红少苔，脉沉细数为辨证要点。"
+            },
+            {
+                name: "肾气丸",
+                composition: "干地黄、山药、山茱萸、泽泻、茯苓、牡丹皮、桂枝、附子",
+                function: "补肾助阳",
+                indication: "肾阳不足证。腰痛脚软，身半以下冷感，少腹拘急，小便不利/反多，阳痿早泄，舌淡而胖，脉虚弱尺沉细；及痰饮、水肿等。",
+                application: "本方为治疗肾阳不足证之基础方，以腰痛脚软，小便不利/反多，舌淡而胖，脉虚弱尺沉细为辨证要点。"
+            },
+            {
+                name: "天王补心丹",
+                composition: "生地黄、天门冬、麦门冬、当归身、酸枣仁、柏子仁、远志、人参、玄参、丹参、茯苓、五味子、桔梗",
+                function: "滋阴清热，养血安神",
+                indication: "阴虚血少，神志不安证。心悸怔忡，虚烦失眠，神疲健忘，梦遗，手足心热，口舌生疮，大便干结，舌红少苔，脉细数。",
+                application: "本方为治疗阴虚血少神志不安证之常用方，以心悸失眠，手足心热，舌红少苔，脉细数为辨证要点。"
+            },
+            {
+                name: "越鞠丸",
+                composition: "香附、川芎、苍术、神曲、栀子",
+                function: "行气解郁",
+                indication: "六郁证。胸膈痞闷，脘腹胀痛，嗳腐吞酸，恶心呕吐，饮食不消。",
+                application: "本方为治疗六郁证之基础方，以胸膈痞闷，脘腹胀痛，饮食不消为辨证要点。"
+            },
+            {
+                name: "苏子降气汤",
+                composition: "紫苏子、半夏、川当归、炙甘草、前胡、厚朴、肉桂",
+                function: "降气平喘，祛痰止咳",
+                indication: "上实下虚喘咳证。喘咳痰多，胸膈满闷，呼多吸少，或腰疼脚弱，肢体倦怠/浮肿，舌苔白滑/白腻，脉弦滑。",
+                application: "本方为治疗上实下虚喘咳证之常用方，以喘咳痰多，胸膈满闷，苔白滑或白腻为辨证要点。"
+            },
+            {
+                name: "血府逐瘀汤",
+                composition: "桃仁、红花、当归、生地黄、川芎、赤芍、牛膝、桔梗、柴胡、枳壳、甘草",
+                function: "活血化瘀，行气止痛",
+                indication: "胸中血瘀证。胸痛头痛（日久定处），呃逆干呕，内热瞀闷，心悸失眠，急躁易怒，入暮潮热，唇暗/两目暗黑，舌暗红/有瘀斑，脉涩/弦紧。",
+                application: "本方为治疗胸中血瘀证之常用方，以胸痛头痛，痛有定处，舌暗红/瘀斑，脉涩/弦紧为辨证要点。"
+            },
+            {
+                name: "补阳还五汤",
+                composition: "黄芪、当归尾、赤芍、地龙、川芎、红花、桃仁",
+                function: "补气，活血，通络",
+                indication: "中风之气虚血瘀证。半身不遂，口眼㖞斜，语言謇涩，口角流涎，小便频数/遗尿，舌暗淡，苔白，脉缓无力。",
+                application: "本方为治疗中风气虚血瘀证之代表方，以半身不遂，口眼㖞斜，舌暗淡，苔白，脉缓无力为辨证要点。"
+            },
+            {
+                name: "咳血方",
+                composition: "青黛、瓜蒌仁、海粉、山栀子、诃子",
+                function: "清肝宁肺，凉血止血",
+                indication: "肝火犯肺之咳血证。咳嗽痰稠带血，咯吐不爽，心烦易怒，胸胁作痛，咽干口苦，颊赤便秘，舌红苔黄，脉弦数。",
+                application: "本方为治疗肝火犯肺咳血证之常用方，以咳嗽痰稠带血，心烦易怒，胸胁作痛，舌红苔黄，脉弦数为辨证要点。"
+            },
+            {
+                name: "川芎茶调散",
+                composition: "川芎、荆芥、白芷、羌活、甘草、细辛、防风、薄荷",
+                function: "疏风止痛",
+                indication: "外感风邪头痛。偏正头痛/巅顶作痛，目眩鼻塞，或恶风发热，舌苔薄白，脉浮。",
+                application: "本方为治疗外感风邪头痛之常用方，以头痛，鼻塞，恶风，舌苔薄白，脉浮为辨证要点。"
+            },
+            {
+                name: "羚角钩藤汤",
+                composition: "羚羊角、双钩藤、霜桑叶、滁菊花、鲜生地、生白芍、川贝母、淡竹茹、茯神木、生甘草",
+                function: "凉肝息风，增液舒筋",
+                indication: "肝热生风证。高热不退，烦闷躁扰，手足抽搐，发为痉厥，甚则神昏，舌绛而干/焦起刺，脉弦数。",
+                application: "本方为治疗肝热生风证之常用方，以高热烦躁，手足抽搐，舌绛而干，脉弦数为辨证要点。"
+            },
+            {
+                name: "镇肝熄风汤",
+                composition: "怀牛膝、生赭石、生龙骨、生牡蛎、生龟板、生杭芍、玄参、天冬、川楝子、生麦芽、茵陈、甘草",
+                function: "镇肝息风，滋阴潜阳",
+                indication: "类中风。头目眩晕，目胀耳鸣，脑部热痛，面色如醉，心中烦热，或肢体不利、口眼㖞斜，甚则眩晕颠仆，脉弦长有力。",
+                application: "本方为治疗类中风之常用方，以头目眩晕，脑部热痛，面色如醉，脉弦长有力为辨证要点。"
+            },
+            {
+                name: "大定风珠",
+                composition: "生白芍、阿胶、生龟板、干地黄、麻仁、五味子、生牡蛎、麦冬、炙甘草、鸡子黄、生鳖甲",
+                function: "滋阴息风",
+                indication: "阴虚风动证。手足瘈疭，形消神倦，舌绛少苔，脉气虚弱，时时欲脱。",
+                application: "本方为治疗阴虚风动证之常用方，以手足瘈疭，形消神倦，舌绛少苔，脉虚弱为辨证要点。"
+            },
+            {
+                name: "麦门冬汤",
+                composition: "麦门冬、半夏、人参、甘草、粳米、大枣",
+                function: "滋养肺胃，降逆下气",
+                indication: "1. 虚热肺痿。咳嗽气喘，咽喉不利，咯痰不爽/唾涎沫，口干咽燥，手足心热，舌红少苔，脉虚数；2. 胃阴不足证（呕吐纳少等）。",
+                application: "本方为治疗肺胃阴虚气火上逆证之常用方，以咳嗽气喘/呕吐，舌红少苔，脉虚数为辨证要点。"
+            },
+            {
+                name: "藿香正气散",
+                composition: "大腹皮、白芷、紫苏、茯苓、半夏曲、白术、陈皮、厚朴、苦桔梗、藿香、炙甘草",
+                function: "解表化湿，理气和中",
+                indication: "外感风寒，内伤湿滞证。恶寒发热，头痛，胸膈满闷，脘腹疼痛，恶心呕吐，肠鸣泄泻，舌苔白腻，脉浮/濡缓。",
+                application: "本方为治疗外感风寒内伤湿滞证之常用方，以恶寒发热，呕吐泄泻，舌苔白腻为辨证要点。"
+            },
+            {
+                name: "茵陈蒿汤",
+                composition: "茵陈、栀子、大黄",
+                function: "清热，利湿，退黄",
+                indication: "湿热黄疸。一身面目俱黄（黄色鲜明），发热，头汗出，口渴欲饮，恶心呕吐，腹微满，小便短赤，大便不爽，舌红苔黄腻，脉沉数/滑数有力。",
+                application: "本方为治疗湿热黄疸之主方，以一身面目俱黄（鲜明），小便短赤，舌红苔黄腻，脉沉数为辨证要点。"
+            },
+            {
+                name: "三仁汤",
+                composition: "杏仁、飞滑石、白通草、白蔻仁、竹叶、厚朴、生薏苡仁、半夏",
+                function: "宣畅气机，清利湿热",
+                indication: "湿温初起/暑温夹湿之湿重于热证。头痛恶寒，身重疼痛，肢体倦怠，面色淡黄，胸闷不饥，午后身热，苔白不渴，脉弦细而濡。",
+                application: "本方为治疗湿温初起湿重于热证之代表方，以头痛恶寒，身重疼痛，午后身热，苔白不渴为辨证要点。"
+            },
+            {
+                name: "二妙散",
+                composition: "黄柏、苍术",
+                function: "清热燥湿",
+                indication: "湿热下注证。筋骨疼痛，两足痿软，足膝红肿疼痛，湿热带下，下部湿疮湿疹，小便短赤，舌苔黄腻。",
+                application: "本方为治疗湿热下注证之基础方，以足膝肿痛，或带下黄臭，或下部湿疮，舌苔黄腻为辨证要点。"
+            },
+            {
+                name: "实脾散",
+                composition: "厚朴、白术、木瓜、木香、草果仁、大腹子、附子、白茯苓、干姜、炙甘草",
+                function: "温阳健脾，行气利水",
+                indication: "脾肾阳虚，水气内停之阴水。身半以下肿甚，手足不温，口中不渴，胸腹胀满，大便溏薄，舌苔白腻，脉沉弦而迟。",
+                application: "本方为治疗脾肾阳虚阴水之常用方，以身半以下肿甚，手足不温，胸腹胀满，苔白腻，脉沉弦而迟为辨证要点。"
+            },
+            {
+                name: "真武汤",
+                composition: "茯苓、芍药、白术、生姜、附子",
+                function: "温阳利水",
+                indication: "1. 阳虚水泛证。畏寒肢厥，小便不利，心下悸动，头目眩晕，肢体瞤动，四肢沉重浮肿（腰下甚），腹痛泄泻，舌淡胖有齿痕，苔白滑，脉沉细；2. 太阳病发汗太过，阳虚水泛证。",
+                application: "本方为治疗阳虚水泛证之代表方，以小便不利，肢体浮肿/沉重，舌质淡胖，苔白滑，脉沉细为辨证要点。"
+            },
+            {
+                name: "完带汤",
+                composition: "白术、山药、人参、白芍、车前子、苍术、甘草、陈皮、黑芥穗、柴胡",
+                function: "补脾疏肝，化湿止带",
+                indication: "脾虚肝郁，湿浊下注之带下证。带下色白清稀如涕，面色㿠白，倦怠便溏，舌淡苔白，脉缓/濡弱。",
+                application: "本方为治疗脾虚肝郁湿浊带下之主方，以带下色白清稀，面色㿠白，倦怠便溏，舌淡苔白为辨证要点。"
+            },
+            {
+                name: "独活寄生汤",
+                composition: "独活、桑寄生、杜仲、牛膝、细辛、秦艽、茯苓、肉桂心、防风、川芎、人参、甘草、当归、芍药、干地黄",
+                function: "祛风湿，止痹痛，益肝肾，补气血",
+                indication: "痹证日久，肝肾两虚，气血不足证。腰膝疼痛痿软，肢节屈伸不利，麻木不仁，畏寒喜温，心悸气短，舌淡苔白，脉细弱。",
+                application: "本方为治疗痹证日久肝肾两虚气血不足证之常用方，以腰膝疼痛，肢节屈伸不利，心悸气短，舌淡苔白，脉细弱为辨证要点。"
+            },
+            {
+                name: "健脾丸",
+                composition: "白术、木香、黄连、甘草、白茯苓、人参、神曲、陈皮、砂仁、麦芽、山楂、山药、肉豆蔻",
+                function: "健脾和胃，消食止泻",
+                indication: "脾虚食积证。食少难消，脘腹痞闷，大便溏薄，倦怠乏力，苔腻微黄，脉虚弱。",
+                application: "本方为治疗脾虚食积证之常用方，以食少难消，脘腹痞闷，大便溏薄，倦怠乏力，苔腻微黄为辨证要点。"
+            },
+            {
+                name: "乌梅丸",
+                composition: "乌梅、细辛、干姜、黄连、当归、附子、蜀椒、桂枝、人参、黄柏",
+                function: "温脏安蛔",
+                indication: "蛔厥证。腹痛时作，手足厥冷，烦闷呕吐，时发时止，得食而呕，常自吐蛔；亦治久痢、久泻。",
+                application: "本方为治疗蛔厥证之主方，以腹痛时作，烦闷呕吐，常自吐蛔，手足厥冷为辨证要点。"
+            },
+            {
+                name: "仙方活命饮",
+                composition: "白芷、贝母、防风、赤芍药、当归尾、甘草节、皂角刺、穿山甲、天花粉、乳香、没药、金银花、陈皮",
+                function: "清热解毒，消肿溃坚，活血止痛",
+                indication: "阳证痈疡肿毒初起。红肿焮痛，或身热凛寒，苔薄白或黄，脉数有力。",
+                application: "本方为治疗阳证痈疡肿毒初起之代表方，以局部红肿焮痛，伴身热凛寒，脉数有力为辨证要点。"
+            },
+            {
+                name: "阳和汤",
+                composition: "熟地黄、麻黄、鹿角胶、白芥子、肉桂、生甘草、炮姜炭",
+                function: "温阳补血，散寒通滞",
+                indication: "阴疽。如贴骨疽、脱疽、流注、痰核、鹤膝风等，患处漫肿无头，皮色不变，酸痛无热，口中不渴，舌淡苔白，脉沉细/迟细。",
+                application: "本方为治疗阴疽之常用方，以患处漫肿无头，皮色不变，酸痛无热，舌淡苔白，脉沉细为辨证要点。"
+            }
+        ];
+
+        // 获取DOM元素
+        const inputEl = document.getElementById('formulaInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const resultContainer = document.getElementById('resultContainer');
+
+        // 搜索功能
+        function searchFormula() {
+            const inputValue = inputEl.value.trim().toLowerCase();
+            if (!inputValue) {
+                showEmptyState();
+                return;
+            }
+
+            // 模糊查询（忽略大小写）
+            const matchedFormulas = formulaData.filter(formula => 
+                formula.name.toLowerCase().includes(inputValue)
+            );
+
+            if (matchedFormulas.length === 0) {
+                showNoResult();
+            } else if (matchedFormulas.length === 1) {
+                showFormulaDetail(matchedFormulas[0]);
+            } else {
+                showMultipleMatches(matchedFormulas);
+            }
+        }
+
+        // 显示空状态
+        function showEmptyState() {
+            resultContainer.innerHTML = `
+                <div class="text-center text-gray-500 py-12">
+                    <<i class="fa fa-search-plus text-4xl mb-3 opacity-50"></</i>
+                    <p>输入方剂名称并点击确认，即可查看详细信息</p>
+                    <p class="text-sm mt-2">支持模糊查询，例如输入"麻黄"可匹配"麻黄汤"</p>
+                </div>
+            `;
+        }
+
+        // 显示无结果
+        function showNoResult() {
+            resultContainer.innerHTML = `
+                <div class="text-center text-gray-500 py-12">
+                    <<i class="fa fa-exclamation-circle text-4xl mb-3 text-amber-500"></</i>
+                    <p>未找到相关方剂，请尝试其他名称</p>
+                    <p class="text-sm mt-2">提示：可输入方剂关键字进行模糊查询</p>
+                </div>
+            `;
+        }
+
+        // 显示单个方剂详情
+        function showFormulaDetail(formula) {
+            resultContainer.innerHTML = `
+                <div class="fade-in">
+                    <h2 class="text-xl font-bold text-amber-700 mb-4 flex items-center">
+                        <<i class="fa fa-file-text-o mr-2"></</i>${formula.name}
+                    </h2>
+                    <div class="space-y-4 text-gray-700">
+                        <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-100">
+                            <h3 class="font-semibold text-gray-800 mb-2 flex items-center">
+                                <span class="inline-block w-6 h-6 bg-amber-600 text-white rounded-full text-center text-sm mr-2">①</span>组成
+                            </h3>
+                            <p>${formula.composition}</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-100">
+                            <h3 class="font-semibold text-gray-800 mb-2 flex items-center">
+                                <span class="inline-block w-6 h-6 bg-amber-600 text-white rounded-full text-center text-sm mr-2">②</span>功用
+                            </h3>
+                            <p>${formula.function}</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-100">
+                            <h3 class="font-semibold text-gray-800 mb-2 flex items-center">
+                                <span class="inline-block w-6 h-6 bg-amber-600 text-white rounded-full text-center text-sm mr-2">③</span>主治
+                            </h3>
+                            <p>${formula.indication}</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-100">
+                            <h3 class="font-semibold text-gray-800 mb-2 flex items-center">
+                                <span class="inline-block w-6 h-6 bg-amber-600 text-white rounded-full text-center text-sm mr-2">④</span>运用
+                            </h3>
+                            <p>${formula.application}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 显示多个匹配结果
+        function showMultipleMatches(formulas) {
+            resultContainer.innerHTML = `
+                <div class="fade-in">
+                    <h2 class="text-xl font-bold text-amber-700 mb-4 flex items-center">
+                        <<i class="fa fa-list-ul mr-2"></</i>找到${formulas.length}个相关方剂
+                    </h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        ${formulas.map((formula, index) => `
+                            <div class="bg-white p-3 rounded-lg shadow-sm border border-gray-100 hover:border-amber-300 hover:shadow-md transition-all duration-200 cursor-pointer" onclick="selectFormula('${formula.name}')">
+                                <p class="font-medium text-gray-800">${index + 1}. ${formula.name}</p>
+                                <p class="text-sm text-gray-500 mt-1">点击查看详情</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        // 选择方剂（用于多个匹配结果时）
+        window.selectFormula = function(formulaName) {
+            const formula = formulaData.find(f => f.name === formulaName);
+            if (formula) {
+                showFormulaDetail(formula);
+                inputEl.value = formulaName; // 更新输入框值
+            }
+        };
+
+        // 绑定事件
+        searchBtn.addEventListener('click', searchFormula);
+        inputEl.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') searchFormula();
+        });
+
+        // 页面加载时显示空状态
+        showEmptyState();
+    </script>
+</body>
+</html>
